@@ -24,3 +24,8 @@
 ### `issue-003` — Boards CRUD & Board List/Detail View
 - **Scope:** `fullstack` | **Layers:** `backend`, `frontend` | **Buildlog:** `memory/buildlog-issue-003.md`
 - **Contract:** `GET/POST /boards`, `GET/PATCH/DELETE /boards/:boardId`
+
+## `columns`
+### `issue-004` — Columns CRUD & Ordering
+- **Scope:** `fullstack` | **Layers:** `backend`, `frontend` | **Buildlog:** `memory/buildlog-issue-004.md`
+- **Contract:** `POST /boards/:boardId/columns`, `PATCH/DELETE /columns/:columnId` -> Customizable ordered columns on Board Detail view

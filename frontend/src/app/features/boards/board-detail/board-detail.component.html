@@ -1,17 +1,40 @@
 <section class="board-detail-page">
   @if (loading) {
-    <div class="state-container">
-      <div class="state-box" data-testid="board-detail-loading">Loading board...</div>
+    <div
+      class="columns-canvas"
+      aria-busy="true"
+      aria-label="Loading columns"
+      data-testid="board-detail-loading"
+    >
+      <div class="skeleton-column">
+        <div class="skeleton-bar" style="height: 22px; width: 65%;"></div>
+        <div class="skeleton-bar" style="height: 68px; width: 100%;"></div>
+        <div class="skeleton-bar" style="height: 68px; width: 100%;"></div>
+      </div>
+      <div class="skeleton-column">
+        <div class="skeleton-bar" style="height: 22px; width: 55%;"></div>
+        <div class="skeleton-bar" style="height: 68px; width: 100%;"></div>
+      </div>
+      <div class="skeleton-column">
+        <div class="skeleton-bar" style="height: 22px; width: 45%;"></div>
+        <div class="skeleton-bar" style="height: 68px; width: 100%;"></div>
+      </div>
     </div>
   } @else if (errorMessage) {
-    <div class="state-container">
-      <div class="state-box state-error" data-testid="board-detail-error">
+    <div class="columns-canvas">
+      <div class="error-columns-state" role="alert" data-testid="board-detail-error">
+        <h3>Failed to load board columns</h3>
         <p>{{ errorMessage }}</p>
-        <a routerLink="/boards" class="btn btn-secondary btn-sm">Return to Boards</a>
+        <div class="error-state-actions">
+          <button type="button" class="btn btn-secondary" (click)="retryLoad()">
+            Retry
+          </button>
+          <a routerLink="/boards" class="btn btn-secondary">Return to Boards</a>
+        </div>
       </div>
     </div>
   } @else if (board) {
-    <header class="detail-header">
+    <header class="detail-header" aria-label="Board Header">
       <div class="detail-header-left">
         <a routerLink="/boards" class="back-link" data-testid="back-to-boards">
           &larr; Back to Boards
@@ -41,45 +64,236 @@
       </div>
     </header>
 
-    <div class="columns-canvas">
-      @if (board.columns.length === 0) {
+    <main class="columns-canvas" aria-label="Board Columns">
+      @if (orderedColumns.length === 0 && !showAddColumnForm) {
         <div class="empty-columns-state" data-testid="empty-columns-state">
           <h3>This board has no columns yet</h3>
-          <p>Columns will appear here horizontally once added in the next milestone.</p>
+          <p>Create your first column to start organizing work across stages.</p>
           <button
             type="button"
-            class="btn btn-secondary"
-            disabled
-            title="Implemented in issue-004"
+            class="btn btn-primary"
+            data-testid="empty-add-column-btn"
+            (click)="openAddColumnForm()"
           >
             + Add Column
           </button>
         </div>
       } @else {
         <div class="columns-row" data-testid="columns-row">
-          @for (column of board.columns; track column.id) {
-            <div class="column-panel">
+          @for (
+            column of orderedColumns;
+            track column.id;
+            let idx = $index;
+            let isFirst = $first;
+            let isLast = $last
+          ) {
+            <article
+              class="kanban-column"
+              [attr.aria-label]="'Column ' + column.title"
+              [attr.data-testid]="'kanban-column-' + column.id"
+            >
               <div class="column-header">
-                <h3 class="column-title">{{ column.title }}</h3>
-                <span class="column-count">{{ column.cards?.length ?? 0 }}</span>
+                @if (editingColumnId === column.id) {
+                  <form
+                    class="column-rename-form"
+                    (ngSubmit)="saveColumnRename(column)"
+                  >
+                    <input
+                      class="form-input form-input-sm"
+                      type="text"
+                      name="renameColumnTitle"
+                      [(ngModel)]="renameColumnTitle"
+                      aria-label="Column title"
+                      data-testid="column-rename-input"
+                      required
+                    />
+                    @if (columnError) {
+                      <p class="form-error" role="alert">{{ columnError }}</p>
+                    }
+                    <div class="column-rename-actions">
+                      <button
+                        type="button"
+                        class="btn btn-secondary btn-xs"
+                        (click)="cancelColumnRename()"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        class="btn btn-primary btn-xs"
+                        [disabled]="columnSubmitting"
+                        data-testid="column-rename-save"
+                      >
+                        Save
+                      </button>
+                    </div>
+                  </form>
+                } @else {
+                  <div class="column-title-row">
+                    <span
+                      class="drag-handle"
+                      title="Drag to reorder column"
+                      aria-label="Drag handle"
+                      >⋮⋮</span
+                    >
+                    <h3 class="column-title" [title]="column.title">
+                      {{ column.title }}
+                    </h3>
+                    <span
+                      class="column-count-badge"
+                      [attr.aria-label]="(column.cards?.length ?? 0) + ' cards'"
+                    >
+                      {{ column.cards?.length ?? 0 }}
+                    </span>
+                  </div>
+                  <div class="column-controls">
+                    <button
+                      type="button"
+                      class="btn btn-icon"
+                      title="Move column left"
+                      [attr.aria-label]="'Move ' + column.title + ' left'"
+                      [disabled]="isFirst || columnSubmitting"
+                      (click)="moveColumn(idx, -1)"
+                    >
+                      ←
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-icon"
+                      title="Move column right"
+                      [attr.aria-label]="'Move ' + column.title + ' right'"
+                      [disabled]="isLast || columnSubmitting"
+                      (click)="moveColumn(idx, 1)"
+                    >
+                      →
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-icon"
+                      title="Rename column"
+                      [attr.aria-label]="'Rename ' + column.title"
+                      [disabled]="columnSubmitting"
+                      (click)="startColumnRename(column)"
+                    >
+                      ✎
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-icon danger"
+                      title="Delete column"
+                      [attr.aria-label]="'Delete ' + column.title"
+                      [disabled]="columnSubmitting"
+                      (click)="requestDeleteColumn(column)"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                }
               </div>
-            </div>
+
+              <div class="column-cards">
+                @if ((column.cards?.length ?? 0) > 0) {
+                  @for (card of column.cards ?? []; track card.id) {
+                    <div class="card-preview">
+                      <p class="card-preview-title">{{ card.title }}</p>
+                      @if (card.priority) {
+                        <div class="card-preview-meta">
+                          <span
+                            class="priority-badge"
+                            [ngClass]="'priority-' + card.priority.toLowerCase()"
+                          >
+                            {{ formatPriority(card.priority) }}
+                          </span>
+                        </div>
+                      }
+                    </div>
+                  }
+                } @else {
+                  <div class="column-empty-cards">No cards in this column</div>
+                }
+              </div>
+
+              <div class="column-footer">
+                <button
+                  type="button"
+                  class="btn btn-sm add-card-placeholder"
+                  disabled
+                  title="Implemented in issue-005"
+                >
+                  + Add Card
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+
+        <div class="add-column-slot">
+          @if (!showAddColumnForm) {
+            <button
+              type="button"
+              class="add-column-trigger"
+              data-testid="add-column-trigger"
+              (click)="openAddColumnForm()"
+            >
+              + Add Column
+            </button>
+          } @else {
+            <form
+              class="add-column-form"
+              data-testid="add-column-form"
+              (ngSubmit)="submitNewColumn()"
+            >
+              <label class="form-label" for="newColumnTitle">Column Title</label>
+              <input
+                id="newColumnTitle"
+                name="newColumnTitle"
+                class="form-input form-input-sm"
+                type="text"
+                placeholder="e.g. QA Review"
+                [(ngModel)]="newColumnTitle"
+                data-testid="add-column-input"
+                required
+              />
+              @if (columnError) {
+                <p class="form-error" role="alert">{{ columnError }}</p>
+              }
+              <div class="add-column-form-actions">
+                <button
+                  type="submit"
+                  class="btn btn-primary btn-sm"
+                  [disabled]="columnSubmitting"
+                  data-testid="add-column-submit"
+                >
+                  {{ columnSubmitting ? 'Adding...' : 'Add Column' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  data-testid="add-column-cancel"
+                  (click)="cancelAddColumnForm()"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
           }
         </div>
       }
-    </div>
+    </main>
   }
 </section>
 
 <!-- Rename Board Modal -->
 @if (showRenameModal && board) {
-  <div class="modal-backdrop open" role="dialog" aria-modal="true" aria-labelledby="detail-rename-title">
+  <div
+    class="modal-backdrop open"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="detail-rename-title"
+  >
     <div class="modal">
       <div class="modal-header">
         <h3 id="detail-rename-title" class="modal-title">Rename Board</h3>
-        <button type="button" class="btn btn-secondary btn-sm" (click)="closeModals()">
-          Close
-        </button>
       </div>
       <form (ngSubmit)="submitRename()">
         <div class="form-group">
@@ -94,7 +308,7 @@
           />
         </div>
         <div class="form-group">
-          <label class="form-label" for="detail-board-desc">Description (optional)</label>
+          <label class="form-label" for="detail-board-desc">Description</label>
           <textarea
             id="detail-board-desc"
             name="description"
@@ -107,11 +321,15 @@
           <p class="form-error" role="alert">{{ modalError }}</p>
         }
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" (click)="closeModals()">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="closeModals()"
+          >
             Cancel
           </button>
           <button type="submit" class="btn btn-primary" [disabled]="submitting">
-            {{ submitting ? 'Saving...' : 'Save' }}
+            {{ submitting ? 'Saving...' : 'Save Changes' }}
           </button>
         </div>
       </form>
@@ -121,22 +339,29 @@
 
 <!-- Delete Board Modal -->
 @if (showDeleteModal && board) {
-  <div class="modal-backdrop open" role="dialog" aria-modal="true" aria-labelledby="detail-delete-title">
+  <div
+    class="modal-backdrop open"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="detail-delete-title"
+  >
     <div class="modal">
       <div class="modal-header">
         <h3 id="detail-delete-title" class="modal-title">Delete Board?</h3>
-        <button type="button" class="btn btn-secondary btn-sm" (click)="closeModals()">
-          Close
-        </button>
       </div>
       <p class="modal-body-text">
-        This will permanently delete <strong>{{ board.title }}</strong> and all of its columns and cards.
+        This will permanently delete <strong>{{ board.title }}</strong> and all
+        of its columns and cards.
       </p>
       @if (modalError) {
         <p class="form-error" role="alert">{{ modalError }}</p>
       }
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" (click)="closeModals()">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="closeModals()"
+        >
           Cancel
         </button>
         <button
@@ -145,7 +370,52 @@
           [disabled]="submitting"
           (click)="confirmDelete()"
         >
-          {{ submitting ? 'Deleting...' : 'Delete' }}
+          {{ submitting ? 'Deleting...' : 'Delete Board' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Delete Column Confirmation Modal -->
+@if (pendingDeleteColumn) {
+  <div
+    class="modal-backdrop open"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="deleteColumnTitle"
+    data-testid="delete-column-modal"
+  >
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="deleteColumnTitle" class="modal-title">Delete Column?</h3>
+      </div>
+      <p class="modal-body-text">
+        Are you sure you want to delete
+        <strong>{{ pendingDeleteColumn.title }}</strong> ({{
+          pendingDeleteColumn.cards?.length ?? 0
+        }}
+        cards)?
+      </p>
+      @if (modalError) {
+        <p class="form-error" role="alert">{{ modalError }}</p>
+      }
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="cancelDeleteColumn()"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn btn-danger"
+          [disabled]="columnSubmitting"
+          data-testid="confirm-delete-column-btn"
+          (click)="confirmDeleteColumn()"
+        >
+          {{ columnSubmitting ? 'Deleting...' : 'Delete Column' }}
         </button>
       </div>
     </div>
