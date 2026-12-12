@@ -1,0 +1,24 @@
+<div class="app-shell">
+  <header class="app-header">
+    <a routerLink="/" class="app-brand" aria-label="Kanban Board Home">
+      <div class="app-brand-icon" aria-hidden="true">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+      <h1 class="app-title">{{ title }}</h1>
+    </a>
+    <div class="app-header-meta">
+      <span class="status-pill">
+        <span class="status-dot" aria-hidden="true"></span>
+        Workspace Ready
+      </span>
+    </div>
+  </header>
+
+  <main class="app-workspace">
+    <section class="workspace-outlet" aria-label="Main Workspace">
+      <router-outlet />
+    </section>
+  </main>
+</div>

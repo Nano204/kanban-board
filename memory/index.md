@@ -15,3 +15,7 @@
 ### `issue-001` — Backend & DB Boilerplate
 - **Scope:** `backend_only` | **Layers:** `backend` | **Buildlog:** `memory/buildlog-issue-001.md`
 - **Contract:** `GET /api/v1/health` -> `200 OK { "status": "ok" }`
+
+### `issue-002` — Frontend Boilerplate (Angular + Vitest + Design Tokens)
+- **Scope:** `frontend_only` | **Layers:** `frontend` | **Buildlog:** `memory/buildlog-issue-002.md`
+- **Summary:** Angular 19.x + Vitest + Design Tokens (`specs/tokens.css`) boilerplate
