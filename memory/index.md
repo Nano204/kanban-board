@@ -1,0 +1,17 @@
+# Memory Index — `kanban-board`
+
+## Closed Domain Catalog
+* `infra` — Monorepo, Docker Compose, PostgreSQL, NestJS & Angular scaffolding
+* `design-system` — Design tokens (`specs/tokens.css`) and shared UI primitives
+* `boards` — Board CRUD and board detail view
+* `columns` — Column CRUD and ordering
+* `cards` — Card CRUD, priority, due date, and drag-and-drop reordering
+* `labels` — Board labels and card-label associations
+* `comments` — Card comments
+
+## Buildlogs
+
+## `infra`
+### `issue-001` — Backend & DB Boilerplate
+- **Scope:** `backend_only` | **Layers:** `backend` | **Buildlog:** `memory/buildlog-issue-001.md`
+- **Contract:** `GET /api/v1/health` -> `200 OK { "status": "ok" }`
