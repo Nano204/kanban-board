@@ -1,0 +1,209 @@
+<section class="boards-page">
+  <header class="page-header">
+    <div>
+      <h2 class="page-title">Your Boards</h2>
+      <p class="page-subtitle">
+        Select a board to manage columns and cards, or create a new one.
+      </p>
+    </div>
+  </header>
+
+  @if (loading) {
+    <div class="state-box" data-testid="boards-loading">Loading boards...</div>
+  } @else if (errorMessage) {
+    <div class="state-box state-error" data-testid="boards-error">
+      <p>{{ errorMessage }}</p>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="loadBoards()">
+        Retry
+      </button>
+    </div>
+  } @else if (boards.length === 0) {
+    <div class="empty-state" data-testid="boards-empty">
+      <h3>No boards yet</h3>
+      <p>Create your first board to start organizing columns and tasks.</p>
+      <button type="button" class="btn btn-primary" (click)="openCreateModal()">
+        + New Board
+      </button>
+    </div>
+  } @else {
+    <div class="board-grid" data-testid="board-grid">
+      @for (board of boards; track board.id) {
+        <article class="board-card" [attr.data-board-id]="board.id">
+          <div>
+            <h3 class="board-card-title">{{ board.title }}</h3>
+            @if (board.description) {
+              <p class="board-card-desc">{{ board.description }}</p>
+            } @else {
+              <p class="board-card-desc board-card-desc-empty">No description</p>
+            }
+          </div>
+
+          <div>
+            @if (board.updated_at) {
+              <div class="board-card-meta">
+                Updated {{ board.updated_at | date: 'mediumDate' }}
+              </div>
+            }
+            <div class="board-card-actions">
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                (click)="openBoard(board.id)"
+              >
+                Open
+              </button>
+              <div class="board-card-actions-right">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  (click)="openRenameModal(board)"
+                >
+                  Rename
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-danger-ghost btn-sm"
+                  (click)="openDeleteModal(board)"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>
+
+<!-- Create Board Modal -->
+@if (showCreateModal) {
+  <div class="modal-backdrop open" role="dialog" aria-modal="true" aria-labelledby="create-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="create-modal-title" class="modal-title">Create Board</h3>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="closeModals()">
+          Close
+        </button>
+      </div>
+      <form (ngSubmit)="submitCreate()">
+        <div class="form-group">
+          <label class="form-label" for="create-board-title">Title</label>
+          <input
+            id="create-board-title"
+            name="title"
+            type="text"
+            class="form-input"
+            [(ngModel)]="formTitle"
+            placeholder="e.g. Product Roadmap"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="create-board-desc">Description (optional)</label>
+          <textarea
+            id="create-board-desc"
+            name="description"
+            rows="3"
+            class="form-textarea"
+            [(ngModel)]="formDescription"
+            placeholder="What is this board for?"
+          ></textarea>
+        </div>
+        @if (modalError) {
+          <p class="form-error" role="alert">{{ modalError }}</p>
+        }
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeModals()">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="submitting">
+            {{ submitting ? 'Creating...' : 'Create Board' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Rename Board Modal -->
+@if (showRenameModal) {
+  <div class="modal-backdrop open" role="dialog" aria-modal="true" aria-labelledby="rename-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="rename-modal-title" class="modal-title">Rename Board</h3>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="closeModals()">
+          Close
+        </button>
+      </div>
+      <form (ngSubmit)="submitRename()">
+        <div class="form-group">
+          <label class="form-label" for="rename-board-title">Title</label>
+          <input
+            id="rename-board-title"
+            name="title"
+            type="text"
+            class="form-input"
+            [(ngModel)]="formTitle"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="rename-board-desc">Description (optional)</label>
+          <textarea
+            id="rename-board-desc"
+            name="description"
+            rows="3"
+            class="form-textarea"
+            [(ngModel)]="formDescription"
+          ></textarea>
+        </div>
+        @if (modalError) {
+          <p class="form-error" role="alert">{{ modalError }}</p>
+        }
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeModals()">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="submitting">
+            {{ submitting ? 'Saving...' : 'Save Changes' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Delete Board Modal -->
+@if (showDeleteModal && selectedBoard) {
+  <div class="modal-backdrop open" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="delete-modal-title" class="modal-title">Delete Board</h3>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="closeModals()">
+          Close
+        </button>
+      </div>
+      <p class="modal-body-text">
+        Are you sure you want to delete <strong>{{ selectedBoard.title }}</strong>?
+        This action cannot be undone.
+      </p>
+      @if (modalError) {
+        <p class="form-error" role="alert">{{ modalError }}</p>
+      }
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeModals()">
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn btn-danger"
+          [disabled]="submitting"
+          (click)="confirmDelete()"
+        >
+          {{ submitting ? 'Deleting...' : 'Delete Board' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -19,3 +19,8 @@
 ### `issue-002` — Frontend Boilerplate (Angular + Vitest + Design Tokens)
 - **Scope:** `frontend_only` | **Layers:** `frontend` | **Buildlog:** `memory/buildlog-issue-002.md`
 - **Summary:** Angular 19.x + Vitest + Design Tokens (`specs/tokens.css`) boilerplate
+
+## `boards`
+### `issue-003` — Boards CRUD & Board List/Detail View
+- **Scope:** `fullstack` | **Layers:** `backend`, `frontend` | **Buildlog:** `memory/buildlog-issue-003.md`
+- **Contract:** `GET/POST /boards`, `GET/PATCH/DELETE /boards/:boardId`

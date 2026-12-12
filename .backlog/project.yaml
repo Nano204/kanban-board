@@ -3,4 +3,4 @@ git_provider: github
 deploy_target: vercel_render
 deploy_topology: split_fe_be
 backend_setup_ready: true
-online_setup_ready: false
+online_setup_ready: true

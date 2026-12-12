@@ -1,18 +1,20 @@
 <div class="app-shell">
   <header class="app-header">
-    <a routerLink="/" class="app-brand" aria-label="Kanban Board Home">
-      <div class="app-brand-icon" aria-hidden="true">
-        <span></span>
-        <span></span>
-        <span></span>
-      </div>
+    <a routerLink="/" class="app-brand" aria-label="Kanban Workspace Home">
+      <div class="app-logo" aria-hidden="true">K</div>
       <h1 class="app-title">{{ title }}</h1>
     </a>
-    <div class="app-header-meta">
-      <span class="status-pill">
-        <span class="status-dot" aria-hidden="true"></span>
-        Workspace Ready
-      </span>
+    <div class="app-header-actions">
+      @if (headerActionService.showNewBoardButton()) {
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-testid="new-board-btn"
+          (click)="headerActionService.requestCreateBoard()"
+        >
+          + New Board
+        </button>
+      }
     </div>
   </header>
 

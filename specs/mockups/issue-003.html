@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Issue 003 — Boards CRUD &amp; Board List/Detail View</title>
+  <style>
+    /* ==========================================================================
+       Kanban Board Design System Tokens (synced with specs/tokens.css)
+       ========================================================================== */
+    :root {
+      --color-bg-app: #f4f5f7;
+      --color-bg-column: #ebecf0;
+      --color-bg-surface: #ffffff;
+      --color-bg-surface-hover: #f9fafb;
+      --color-bg-overlay: rgba(9, 30, 66, 0.54);
+
+      --color-border-subtle: #dfe1e6;
+      --color-border-default: #c1c7d0;
+      --color-border-focus: #0052cc;
+
+      --color-text-primary: #172b4d;
+      --color-text-secondary: #5e6c84;
+      --color-text-muted: #7a869a;
+      --color-text-inverse: #ffffff;
+
+      --color-primary: #0052cc;
+      --color-primary-hover: #0065ff;
+      --color-primary-subtle: #deebff;
+
+      --color-danger: #de350b;
+      --color-danger-subtle: #ffebe6;
+
+      --font-family-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, sans-serif;
+
+      --font-size-xs: 0.75rem;
+      --font-size-sm: 0.875rem;
+      --font-size-md: 1rem;
+      --font-size-lg: 1.125rem;
+      --font-size-xl: 1.25rem;
+
+      --font-weight-regular: 400;
+      --font-weight-medium: 500;
+      --font-weight-semibold: 600;
+      --font-weight-bold: 700;
+
+      --line-height-tight: 1.25;
+      --line-height-normal: 1.5;
+
+      --space-1: 0.25rem;
+      --space-2: 0.5rem;
+      --space-3: 0.75rem;
+      --space-4: 1rem;
+      --space-5: 1.25rem;
+      --space-6: 1.5rem;
+      --space-8: 2rem;
+
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+
+      --shadow-card: 0 1px 2px rgba(9, 30, 66, 0.12), 0 0 1px rgba(9, 30, 66, 0.08);
+      --shadow-card-hover: 0 4px 8px rgba(9, 30, 66, 0.16), 0 0 1px rgba(9, 30, 66, 0.1);
+      --shadow-modal: 0 8px 24px rgba(9, 30, 66, 0.24);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-family-sans);
+      font-size: var(--font-size-sm);
+      line-height: var(--line-height-normal);
+      color: var(--color-text-primary);
+      background-color: var(--color-bg-app);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Mockup View Switcher Bar */
+    .mockup-toolbar {
+      background-color: var(--color-text-primary);
+      color: var(--color-text-inverse);
+      padding: var(--space-2) var(--space-6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: var(--font-size-xs);
+    }
+
+    .mockup-toolbar-tabs {
+      display: flex;
+      gap: var(--space-2);
+    }
+
+    .mockup-tab {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--color-text-inverse);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: var(--radius-sm);
+      padding: var(--space-1) var(--space-3);
+      font-size: var(--font-size-xs);
+      font-weight: var(--font-weight-medium);
+      cursor: pointer;
+    }
+
+    .mockup-tab.active {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-4);
+      font-family: inherit;
+      font-size: var(--font-size-sm);
+      font-weight: var(--font-weight-medium);
+      line-height: var(--line-height-tight);
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-sm {
+      padding: var(--space-1) var(--space-3);
+      font-size: var(--font-size-xs);
+    }
+
+    .btn-primary {
+      background-color: var(--color-primary);
+      color: var(--color-text-inverse);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--color-primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--color-bg-surface);
+      color: var(--color-text-primary);
+      border-color: var(--color-border-default);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--color-bg-surface-hover);
+    }
+
+    .btn-danger-ghost {
+      background-color: transparent;
+      color: var(--color-danger);
+    }
+
+    .btn-danger-ghost:hover {
+      background-color: var(--color-danger-subtle);
+    }
+
+    .btn-danger {
+      background-color: var(--color-danger);
+      color: var(--color-text-inverse);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* App Header */
+    .app-header {
+      background-color: var(--color-bg-surface);
+      border-bottom: 1px solid var(--color-border-subtle);
+      padding: var(--space-4) var(--space-6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+    }
+
+    .app-brand {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .app-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      background-color: var(--color-primary);
+      color: var(--color-text-inverse);
+      display: grid;
+      place-items: center;
+      font-weight: var(--font-weight-bold);
+      font-size: var(--font-size-sm);
+    }
+
+    .app-title {
+      margin: 0;
+      font-size: var(--font-size-lg);
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text-primary);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: var(--space-6);
+      flex: 1;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--space-6);
+      gap: var(--space-4);
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: var(--font-size-xl);
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .page-subtitle {
+      margin: var(--space-1) 0 0;
+      font-size: var(--font-size-sm);
+      color: var(--color-text-secondary);
+    }
+
+    /* Board Grid */
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: var(--space-5);
+    }
+
+    .board-card {
+      background-color: var(--color-bg-surface);
+      border: 1px solid var(--color-border-subtle);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+      padding: var(--space-5);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-4);
+      transition: box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .board-card:hover {
+      box-shadow: var(--shadow-card-hover);
+      border-color: var(--color-border-default);
+    }
+
+    .board-card-title {
+      margin: 0 0 var(--space-2);
+      font-size: var(--font-size-md);
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text-primary);
+    }
+
+    .board-card-desc {
+      margin: 0;
+      font-size: var(--font-size-sm);
+      color: var(--color-text-secondary);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .board-card-meta {
+      font-size: var(--font-size-xs);
+      color: var(--color-text-muted);
+    }
+
+    .board-card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--color-border-subtle);
+      gap: var(--space-2);
+    }
+
+    .board-card-actions-right {
+      display: flex;
+      gap: var(--space-1);
+    }
+
+    /* Board Detail View */
+    .detail-header {
+      background-color: var(--color-bg-surface);
+      border-bottom: 1px solid var(--color-border-subtle);
+      padding: var(--space-4) var(--space-6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      flex-wrap: wrap;
+    }
+
+    .detail-header-left {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+    }
+
+    .back-link {
+      color: var(--color-primary);
+      text-decoration: none;
+      font-size: var(--font-size-sm);
+      font-weight: var(--font-weight-medium);
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: var(--space-1) var(--space-2);
+      border-radius: var(--radius-sm);
+    }
+
+    .back-link:hover {
+      background-color: var(--color-primary-subtle);
+    }
+
+    .detail-title-group h2 {
+      margin: 0;
+      font-size: var(--font-size-xl);
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .detail-title-group p {
+      margin: var(--space-1) 0 0;
+      font-size: var(--font-size-xs);
+      color: var(--color-text-secondary);
+    }
+
+    .detail-header-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .columns-canvas {
+      flex: 1;
+      padding: var(--space-6);
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-4);
+      overflow-x: auto;
+    }
+
+    .empty-columns-state {
+      width: 100%;
+      max-width: 480px;
+      margin: var(--space-8) auto;
+      background-color: var(--color-bg-surface);
+      border: 1px dashed var(--color-border-default);
+      border-radius: var(--radius-lg);
+      padding: var(--space-8) var(--space-6);
+      text-align: center;
+    }
+
+    .empty-columns-state h3 {
+      margin: 0 0 var(--space-2);
+      font-size: var(--font-size-md);
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .empty-columns-state p {
+      margin: 0 0 var(--space-5);
+      color: var(--color-text-secondary);
+      font-size: var(--font-size-sm);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: var(--color-bg-overlay);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-4);
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background-color: var(--color-bg-surface);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-modal);
+      width: 100%;
+      max-width: 440px;
+      padding: var(--space-6);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--space-4);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: var(--font-size-lg);
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .form-group {
+      margin-bottom: var(--space-4);
+    }
+
+    .form-label {
+      display: block;
+      margin-bottom: var(--space-1);
+      font-size: var(--font-size-xs);
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text-secondary);
+    }
+
+    .form-input,
+    .form-textarea {
+      width: 100%;
+      padding: var(--space-2) var(--space-3);
+      font-family: inherit;
+      font-size: var(--font-size-sm);
+      color: var(--color-text-primary);
+      background-color: var(--color-bg-surface);
+      border: 1px solid var(--color-border-default);
+      border-radius: var(--radius-sm);
+    }
+
+    .form-input:focus,
+    .form-textarea:focus {
+      outline: none;
+      border-color: var(--color-border-focus);
+      box-shadow: 0 0 0 2px var(--color-primary-subtle);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: var(--space-2);
+      margin-top: var(--space-5);
+    }
+
+    .view-section {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+    }
+
+    .view-section.active {
+      display: flex;
+    }
+  </style>
+</head>
+<body>
+  <!-- Mockup Navigation Bar -->
+  <div class="mockup-toolbar">
+    <span>Gate 1 Mockup — issue-003: Boards CRUD &amp; Board List/Detail View</span>
+    <div class="mockup-toolbar-tabs">
+      <button class="mockup-tab active" onclick="switchView('list')">1. Board List View</button>
+      <button class="mockup-tab" onclick="switchView('detail')">2. Board Detail View</button>
+      <button class="mockup-tab" onclick="openModal('createModal')">+ New Board Modal</button>
+    </div>
+  </div>
+
+  <!-- Global App Header -->
+  <header class="app-header">
+    <div class="app-brand">
+      <div class="app-logo">K</div>
+      <h1 class="app-title">Kanban Workspace</h1>
+    </div>
+    <button class="btn btn-primary" onclick="openModal('createModal')">+ New Board</button>
+  </header>
+
+  <!-- VIEW 1: BOARD LIST -->
+  <section id="view-list" class="view-section active">
+    <main class="container">
+      <div class="page-header">
+        <div>
+          <h2 class="page-title">Your Boards</h2>
+          <p class="page-subtitle">Select a board to manage columns and cards, or create a new one.</p>
+        </div>
+      </div>
+
+      <div class="board-grid">
+        <article class="board-card">
+          <div>
+            <h3 class="board-card-title">Product Roadmap Q4</h3>
+            <p class="board-card-desc">Core platform milestones, API integrations, and release readiness tasks.</p>
+          </div>
+          <div>
+            <div class="board-card-meta">Updated Dec 12, 2026</div>
+            <div class="board-card-actions">
+              <button class="btn btn-primary btn-sm" onclick="switchView('detail')">Open</button>
+              <div class="board-card-actions-right">
+                <button class="btn btn-secondary btn-sm" onclick="openModal('renameModal')">Rename</button>
+                <button class="btn btn-danger-ghost btn-sm" onclick="openModal('deleteModal')">Delete</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="board-card">
+          <div>
+            <h3 class="board-card-title">Engineering Sprint 14</h3>
+            <p class="board-card-desc">Backend service hardening, database migrations, and E2E test coverage.</p>
+          </div>
+          <div>
+            <div class="board-card-meta">Updated Dec 10, 2026</div>
+            <div class="board-card-actions">
+              <button class="btn btn-primary btn-sm" onclick="switchView('detail')">Open</button>
+              <div class="board-card-actions-right">
+                <button class="btn btn-secondary btn-sm" onclick="openModal('renameModal')">Rename</button>
+                <button class="btn btn-danger-ghost btn-sm" onclick="openModal('deleteModal')">Delete</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="board-card">
+          <div>
+            <h3 class="board-card-title">Design System &amp; Tokens</h3>
+            <p class="board-card-desc">Component library audit and accessibility contrast checks.</p>
+          </div>
+          <div>
+            <div class="board-card-meta">Updated Dec 08, 2026</div>
+            <div class="board-card-actions">
+              <button class="btn btn-primary btn-sm" onclick="switchView('detail')">Open</button>
+              <div class="board-card-actions-right">
+                <button class="btn btn-secondary btn-sm" onclick="openModal('renameModal')">Rename</button>
+                <button class="btn btn-danger-ghost btn-sm" onclick="openModal('deleteModal')">Delete</button>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </main>
+  </section>
+
+  <!-- VIEW 2: BOARD DETAIL -->
+  <section id="view-detail" class="view-section">
+    <div class="detail-header">
+      <div class="detail-header-left">
+        <button class="back-link" onclick="switchView('list')">← Back to Boards</button>
+        <div class="detail-title-group">
+          <h2>Product Roadmap Q4</h2>
+          <p>Core platform milestones, API integrations, and release readiness tasks.</p>
+        </div>
+      </div>
+      <div class="detail-header-actions">
+        <button class="btn btn-secondary btn-sm" onclick="openModal('renameModal')">Rename</button>
+        <button class="btn btn-danger-ghost btn-sm" onclick="openModal('deleteModal')">Delete</button>
+      </div>
+    </div>
+
+    <div class="columns-canvas">
+      <div class="empty-columns-state">
+        <h3>This board has no columns yet</h3>
+        <p>Columns will appear here horizontally once added in the next milestone.</p>
+        <button class="btn btn-secondary" disabled title="Implemented in issue-004">+ Add Column</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL: + New Board -->
+  <div id="createModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="createModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="createModalTitle" class="modal-title">Create New Board</h3>
+      </div>
+      <form onsubmit="event.preventDefault(); closeModal('createModal');">
+        <div class="form-group">
+          <label class="form-label" for="boardTitle">Board Title *</label>
+          <input id="boardTitle" class="form-input" type="text" placeholder="e.g. Marketing Launch" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="boardDesc">Description (optional)</label>
+          <textarea id="boardDesc" class="form-textarea" rows="3" placeholder="Brief summary of this board's purpose..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('createModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Board</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Rename Board -->
+  <div id="renameModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="renameModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="renameModalTitle" class="modal-title">Rename Board</h3>
+      </div>
+      <form onsubmit="event.preventDefault(); closeModal('renameModal');">
+        <div class="form-group">
+          <label class="form-label" for="renameTitle">Board Title *</label>
+          <input id="renameTitle" class="form-input" type="text" value="Product Roadmap Q4" required />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('renameModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Delete Board -->
+  <div id="deleteModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="deleteModalTitle" class="modal-title">Delete Board?</h3>
+      </div>
+      <p style="margin: 0; color: var(--color-text-secondary);">
+        This will permanently delete <strong>Product Roadmap Q4</strong> and all of its columns and cards.
+      </p>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('deleteModal')">Cancel</button>
+        <button type="button" class="btn btn-danger" onclick="closeModal('deleteModal')">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function switchView(view) {
+      document.querySelectorAll('.view-section').forEach((el) => el.classList.remove('active'));
+      document.querySelectorAll('.mockup-tab').forEach((el) => el.classList.remove('active'));
+      if (view === 'list') {
+        document.getElementById('view-list').classList.add('active');
+        document.querySelectorAll('.mockup-tab')[0].classList.add('active');
+      } else {
+        document.getElementById('view-detail').classList.add('active');
+        document.querySelectorAll('.mockup-tab')[1].classList.add('active');
+      }
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+  </script>
+</body>
+</html>

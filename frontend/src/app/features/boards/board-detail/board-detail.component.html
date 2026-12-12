@@ -1,0 +1,153 @@
+<section class="board-detail-page">
+  @if (loading) {
+    <div class="state-container">
+      <div class="state-box" data-testid="board-detail-loading">Loading board...</div>
+    </div>
+  } @else if (errorMessage) {
+    <div class="state-container">
+      <div class="state-box state-error" data-testid="board-detail-error">
+        <p>{{ errorMessage }}</p>
+        <a routerLink="/boards" class="btn btn-secondary btn-sm">Return to Boards</a>
+      </div>
+    </div>
+  } @else if (board) {
+    <header class="detail-header">
+      <div class="detail-header-left">
+        <a routerLink="/boards" class="back-link" data-testid="back-to-boards">
+          &larr; Back to Boards
+        </a>
+        <div class="detail-title-group">
+          <h2 data-testid="board-detail-title">{{ board.title }}</h2>
+          @if (board.description) {
+            <p>{{ board.description }}</p>
+          }
+        </div>
+      </div>
+      <div class="detail-header-actions">
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          (click)="openRenameModal()"
+        >
+          Rename
+        </button>
+        <button
+          type="button"
+          class="btn btn-danger-ghost btn-sm"
+          (click)="openDeleteModal()"
+        >
+          Delete
+        </button>
+      </div>
+    </header>
+
+    <div class="columns-canvas">
+      @if (board.columns.length === 0) {
+        <div class="empty-columns-state" data-testid="empty-columns-state">
+          <h3>This board has no columns yet</h3>
+          <p>Columns will appear here horizontally once added in the next milestone.</p>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            disabled
+            title="Implemented in issue-004"
+          >
+            + Add Column
+          </button>
+        </div>
+      } @else {
+        <div class="columns-row" data-testid="columns-row">
+          @for (column of board.columns; track column.id) {
+            <div class="column-panel">
+              <div class="column-header">
+                <h3 class="column-title">{{ column.title }}</h3>
+                <span class="column-count">{{ column.cards?.length ?? 0 }}</span>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</section>
+
+<!-- Rename Board Modal -->
+@if (showRenameModal && board) {
+  <div class="modal-backdrop open" role="dialog" aria-modal="true" aria-labelledby="detail-rename-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="detail-rename-title" class="modal-title">Rename Board</h3>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="closeModals()">
+          Close
+        </button>
+      </div>
+      <form (ngSubmit)="submitRename()">
+        <div class="form-group">
+          <label class="form-label" for="detail-board-title">Board Title *</label>
+          <input
+            id="detail-board-title"
+            name="title"
+            type="text"
+            class="form-input"
+            [(ngModel)]="formTitle"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="detail-board-desc">Description (optional)</label>
+          <textarea
+            id="detail-board-desc"
+            name="description"
+            rows="3"
+            class="form-textarea"
+            [(ngModel)]="formDescription"
+          ></textarea>
+        </div>
+        @if (modalError) {
+          <p class="form-error" role="alert">{{ modalError }}</p>
+        }
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" (click)="closeModals()">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="submitting">
+            {{ submitting ? 'Saving...' : 'Save' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Delete Board Modal -->
+@if (showDeleteModal && board) {
+  <div class="modal-backdrop open" role="dialog" aria-modal="true" aria-labelledby="detail-delete-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="detail-delete-title" class="modal-title">Delete Board?</h3>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="closeModals()">
+          Close
+        </button>
+      </div>
+      <p class="modal-body-text">
+        This will permanently delete <strong>{{ board.title }}</strong> and all of its columns and cards.
+      </p>
+      @if (modalError) {
+        <p class="form-error" role="alert">{{ modalError }}</p>
+      }
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="closeModals()">
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn btn-danger"
+          [disabled]="submitting"
+          (click)="confirmDelete()"
+        >
+          {{ submitting ? 'Deleting...' : 'Delete' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
