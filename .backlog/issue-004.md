@@ -1,7 +1,7 @@
 ---
 id: issue-004
 title: Columns CRUD & Ordering
-status: Ready_for_Dev
+status: Tested_on_dev
 scope: fullstack
 governance: Normal
 requires_human_gate1: false
@@ -253,4 +253,18 @@ handoff:
   blocking_notes: 'Note: docker-compose.yml is absent in project root and @playwright/test
     + live Postgres are unavailable in this environment; all BE (37/37) and FE (45/45)
     unit/UI tests, builds, security triage, and regression checks passed.'
+```
+
+```yaml
+handoff:
+  timestamp: '2026-12-12T22:09:16Z'
+  issue_id: issue-004
+  from_agent: product_owner
+  to_agent: devops
+  action_type: REQUEST_GATE_APPROVAL
+  state_transition: Gate3_Pending -> Tested_on_dev
+  context_refs:
+  - .backlog/issue-004.md
+  summary: Product Owner approved Gate3_Pending -> Tested_on_dev.
+  blocking_notes: None
 ```
