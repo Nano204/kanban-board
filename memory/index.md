@@ -29,3 +29,7 @@
 ### `issue-004` — Columns CRUD & Ordering
 - **Scope:** `fullstack` | **Layers:** `backend`, `frontend` | **Buildlog:** `memory/buildlog-issue-004.md`
 - **Contract:** `POST /boards/:boardId/columns`, `PATCH/DELETE /columns/:columnId` -> Customizable ordered columns on Board Detail view
+
+### `issue-008` — Bug: Column Drag-and-Drop Handle Non-Functional
+- **Scope:** `frontend_only` | **Layers:** `frontend` | **Buildlog:** `memory/buildlog-issue-008.md`
+- **Summary:** Implemented working drag-and-drop column reordering with floating drag visual feedback and `PATCH /columns/:columnId` persistence, verified by `frontend/tests/unit/column-drag-drop.spec.ts`.

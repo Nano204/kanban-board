@@ -109,6 +109,28 @@
   flex-direction: column;
   gap: var(--space-3);
   max-height: calc(100vh - 210px);
+  transition:
+    transform 0.18s cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 0.18s ease,
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    opacity 0.18s ease;
+}
+
+.kanban-column.is-dragging {
+  opacity: 0.45;
+  border: 2px dashed var(--color-primary);
+  box-shadow: var(--shadow-modal);
+  transform: scale(0.985);
+}
+
+.kanban-column.is-drag-over {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-subtle);
+  box-shadow:
+    0 0 0 2px var(--color-primary),
+    var(--shadow-card-hover);
+  transform: translateY(-2px);
 }
 
 .column-header {
@@ -140,6 +162,10 @@
 .drag-handle:hover {
   color: var(--color-text-primary);
   background-color: var(--color-border-subtle);
+}
+
+.drag-handle:active {
+  cursor: grabbing;
 }
 
 .column-title {

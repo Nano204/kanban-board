@@ -42,6 +42,8 @@ export class BoardDetailComponent implements OnInit {
   pendingDeleteColumn: ColumnSummary | null = null;
   columnSubmitting = false;
   columnError: string | null = null;
+  draggedColumnIndex: number | null = null;
+  dragOverColumnIndex: number | null = null;
 
   get orderedColumns(): ColumnSummary[] {
     if (!this.board?.columns) return [];
@@ -255,33 +257,104 @@ export class BoardDetailComponent implements OnInit {
     });
   }
 
-  // Column Reorder
+  // Column Reorder (buttons & drag-and-drop)
   moveColumn(index: number, delta: -1 | 1): void {
     if (!this.board || this.columnSubmitting) return;
-    const cols = this.orderedColumns;
     const targetIndex = index + delta;
-    if (targetIndex < 0 || targetIndex >= cols.length) return;
+    if (targetIndex < 0 || targetIndex >= this.orderedColumns.length) return;
+    this.reorderColumn(index, targetIndex);
+  }
 
-    const movingCol = cols[index];
+  onColumnDragStart(
+    event: DragEvent,
+    index: number,
+    columnEl?: HTMLElement
+  ): void {
+    if (this.columnSubmitting) {
+      event.preventDefault();
+      return;
+    }
+    this.draggedColumnIndex = index;
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', String(index));
+      if (columnEl) {
+        event.dataTransfer.setDragImage(columnEl, 24, 24);
+      }
+    }
+  }
+
+  onColumnDragOver(event: DragEvent, index: number): void {
+    if (this.draggedColumnIndex === null || this.columnSubmitting) return;
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'move';
+    }
+    this.dragOverColumnIndex = index;
+  }
+
+  onColumnDrop(event: DragEvent, targetIndex: number): void {
+    event.preventDefault();
+    const sourceIndex = this.draggedColumnIndex;
+    this.draggedColumnIndex = null;
+    this.dragOverColumnIndex = null;
+
+    if (
+      sourceIndex === null ||
+      sourceIndex === targetIndex ||
+      !this.board ||
+      this.columnSubmitting
+    ) {
+      return;
+    }
+
+    this.reorderColumn(sourceIndex, targetIndex);
+  }
+
+  onColumnDragEnd(): void {
+    this.draggedColumnIndex = null;
+    this.dragOverColumnIndex = null;
+  }
+
+  private reorderColumn(sourceIndex: number, targetIndex: number): void {
+    if (!this.board || this.columnSubmitting) return;
+    const cols = this.orderedColumns;
+    if (
+      sourceIndex < 0 ||
+      sourceIndex >= cols.length ||
+      targetIndex < 0 ||
+      targetIndex >= cols.length ||
+      sourceIndex === targetIndex
+    ) {
+      return;
+    }
+
+    const previousColumns = this.board.columns;
+    const reordered = [...cols];
+    const [moved] = reordered.splice(sourceIndex, 1);
+    reordered.splice(targetIndex, 0, moved);
+
+    // Optimistic UI update
+    this.board = {
+      ...this.board,
+      columns: reordered.map((c, idx) => ({ ...c, position: idx })),
+    };
     this.columnSubmitting = true;
     this.columnError = null;
 
     this.columnsService
-      .updateColumn(movingCol.id, { position: targetIndex })
+      .updateColumn(moved.id, { position: targetIndex })
       .subscribe({
         next: () => {
-          if (this.board) {
-            const reordered = [...cols];
-            const [moved] = reordered.splice(index, 1);
-            reordered.splice(targetIndex, 0, moved);
-            this.board = {
-              ...this.board,
-              columns: reordered.map((c, idx) => ({ ...c, position: idx })),
-            };
-          }
           this.columnSubmitting = false;
         },
         error: () => {
+          if (this.board) {
+            this.board = {
+              ...this.board,
+              columns: previousColumns,
+            };
+          }
           this.columnError = 'Failed to reorder column.';
           this.columnSubmitting = false;
         },
