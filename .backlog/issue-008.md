@@ -3,7 +3,7 @@ id: issue-008
 title: 'Bug: Column drag-and-drop handle shows grab cursor without drag-and-drop functionality'
 type: bug
 priority: high
-status: Auto_Deploy_Dev
+status: Tested_on_dev
 scope: frontend_only
 governance: Normal
 requires_human_gate1: false
